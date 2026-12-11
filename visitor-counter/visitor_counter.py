@@ -38,6 +38,9 @@ DEFAULTS = {
     "shops": {"akl": "Auckland"},
     "token": "",
     "match_window_seconds": 30,
+    # UniFi Protect 7 line crossing fires both ways (in and out). With 2, each
+    # visit counts once: (crossings - staff crossings) / 2.
+    "crossings_per_visit": 1,
     "keep_raw_events_days": 30,
     "allowed_origins": ["https://jasontwd.github.io"],
     "path_prefix": "/visitors",
@@ -235,6 +238,7 @@ def parse_events(body):
 
 def make_handler(cfg, store):
     window_ms = int(cfg["match_window_seconds"] * 1000)
+    per_visit = max(1, int(cfg.get("crossings_per_visit", 1)))
     shops = cfg["shops"]
     prefix = cfg["path_prefix"].rstrip("/")
     origins = set(cfg["allowed_origins"])
@@ -293,9 +297,11 @@ def make_handler(cfg, store):
                         d = today - timedelta(days=n)
                         entries, staff = store.day_totals(shop_id, d, window_ms)
                         rows.append({"date": d.isoformat(), "entries": entries,
-                                     "staff": staff, "visitors": entries - staff})
+                                     "staff": staff,
+                                     "visitors": round((entries - staff) / per_visit)})
                     out.append({"id": shop_id, "name": name, "days": rows,
-                                "today_by_hour": store.hourly(shop_id, today, window_ms)})
+                                "today_by_hour": [round(h / per_visit) for h in
+                                                  store.hourly(shop_id, today, window_ms)]})
                 return self._json(200, {
                     "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                     "timezone": cfg["timezone"],

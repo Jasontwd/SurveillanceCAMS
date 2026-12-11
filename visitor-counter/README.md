@@ -49,11 +49,13 @@ to it. To add it by hand: `sudo tailscale serve --bg --set-path /visitors http:/
 
 ## Set up UniFi Protect
 
-1. **Door line.** Open the door camera > Settings > Smart Detections. Add a **Line Crossing** line across
-   the floor just inside the door, set it to detect **people**, and set the direction so only walking
-   *in* triggers it. Turn on **Line Cross Counting** too if you want Protect's own counter to compare with.
-2. **Webhook for entries.** Alarm Manager > Create Alarm. Trigger: **Line Crossing** (person) on the door
-   camera. Action: **Webhook**, POST, URL = the *Door entries* URL from the install script. Save, then
+1. **Door line.** Open the door camera > Settings > Spatial Intelligence > Create New > **Line Crossing**.
+   Drag the line across the floor just inside the door and tick **Person** only. (Auckland's "Front door
+   entry" line was set up this way on 12 Dec 2026.) Protect 7 has no direction setting for the line, so it
+   fires for people walking in *and* out; `crossings_per_visit: 2` in the config halves the count.
+2. **Webhook for entries.** Alarm Manager > Create Automation. Trigger: Cameras > **Line Crossing** (leave
+   *Count* unticked), applied to the "Front door entry" line. Action: **Webhook > Custom Webhook**, POST,
+   URL = the *Door entries* URL from the install script. Save, then
    use **Test** and check that `curl .../api/counts` shows one entry.
 3. **Known staff faces** (only after the privacy checklist is done). In Protect's Faces page, name the
    enrolled staff and put them in a group such as "Staff". Enrol only people who signed the consent form.
@@ -72,6 +74,7 @@ line crossing or face event on the door camera, and the action is a POST webhook
 | `shops` | `{"akl": "Auckland"}` | Shop ids used in webhook URLs, and their names on the dashboard |
 | `token` | random | Required on every webhook (`?token=` or `Authorization: Bearer`) |
 | `match_window_seconds` | `30` | How close a staff face must be to an entry to cancel it |
+| `crossings_per_visit` | `2` from the installer | 2 when the line fires both in and out (Protect 7), 1 for a one-way line |
 | `keep_raw_events_days` | `30` | Raw events older than this are reduced to daily totals and deleted |
 | `allowed_origins` | GitHub Pages site | Web pages allowed to read the counts |
 | `timezone` | `Pacific/Auckland` | Where a day starts and ends |

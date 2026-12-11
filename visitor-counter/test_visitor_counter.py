@@ -91,6 +91,18 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(sum(data["shops"][0]["today_by_hour"]), 2)
         self.assertEqual(headers["Access-Control-Allow-Origin"], "https://jasontwd.github.io")
 
+    def test_crossings_per_visit(self):
+        self.srv.shutdown(); self.srv.server_close()
+        self.cfg["crossings_per_visit"] = 2
+        self.srv = ThreadingHTTPServer(("127.0.0.1", 0), vc.make_handler(self.cfg, self.store))
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.base = "http://127.0.0.1:%d" % self.srv.server_address[1]
+        now = int(time.time() * 1000) - 60_000
+        for i in range(4):
+            self.hook("entry", now + i * 60_000 // 4, "c%d" % i)
+        data, _ = self.get("/visitors/api/counts?days=1")
+        self.assertEqual(data["shops"][0]["days"][-1]["visitors"], 2)
+
     def test_bad_token(self):
         self.assertEqual(self.post("/hook/akl/entry?token=nope", {}), 401)
 

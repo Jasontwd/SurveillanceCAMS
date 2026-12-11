@@ -5,6 +5,7 @@
   "shops": { "akl": "Auckland" },
   "token": "REPLACE-WITH-A-LONG-RANDOM-STRING",
   "match_window_seconds": 30,
+  "crossings_per_visit": 2,
   "keep_raw_events_days": 30,
   "allowed_origins": ["https://jasontwd.github.io"],
   "path_prefix": "/visitors"
