@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Formtech Cameras</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="bar">
+    <h1 id="title">Formtech Cameras</h1>
+    <div class="bar-actions">
+      <span id="clock" class="clock"></span>
+      <button id="reload-all" type="button" title="Reload all feeds">Reload all</button>
+      <button id="popout-all" type="button" title="Open each feed in its own window">Pop out all</button>
+      <button id="fullscreen" type="button" title="Full screen (F)">Full screen</button>
+    </div>
+  </header>
+
+  <main id="grid" class="grid" aria-label="Camera feeds"></main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
