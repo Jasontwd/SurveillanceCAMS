@@ -231,3 +231,52 @@ button.danger { color: #f87171; }
   padding: 10px 16px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, .5);
 }
+
+label.stacked { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 6px; color: var(--muted); }
+dialog textarea {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  resize: vertical;
+}
+
+/* ---------- customer visits ---------- */
+
+.visitors-strip {
+  position: fixed;
+  right: 8px;
+  bottom: 8px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 12px;
+  background: rgba(13, 15, 18, .85);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+}
+.visitors-strip[hidden] { display: none; }
+.visitors-label { color: var(--muted); }
+.visitors-item { display: flex; align-items: center; gap: 6px; }
+.visitors-item strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.visitors-error { color: #f87171; }
+
+#visitors { width: min(900px, calc(100vw - 32px)); }
+.vshop { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 0 0 12px; }
+.vshop-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.vstat { font-variant-numeric: tabular-nums; }
+.vstat.muted { color: var(--muted); font-size: 12px; }
+.vshop h3 { font-size: 12px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; }
+
+.vbars { display: flex; align-items: stretch; gap: 4px; height: 120px; }
+.vbars.hours { height: 80px; }
+.vbar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; }
+.vbar-fill { width: 100%; max-width: 36px; min-height: 1px; border-radius: 3px 3px 0 0; background: var(--muted); }
+.vshop.auckland .vbar-fill { background: var(--akl); }
+.vshop.christchurch .vbar-fill { background: var(--chc); }
+.vbar-value { font-size: 11px; font-variant-numeric: tabular-nums; min-height: 1.3em; }
+.vbar-label { font-size: 10px; color: var(--muted); white-space: nowrap; margin-top: 3px; }

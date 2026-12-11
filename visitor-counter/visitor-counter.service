@@ -1,0 +1,18 @@
+[Unit]
+Description=Shop visitor counter (UniFi Protect webhooks)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=visitor-counter
+ExecStart=/usr/bin/python3 /opt/visitor-counter/visitor_counter.py /etc/visitor-counter/config.json
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+StateDirectory=visitor-counter
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

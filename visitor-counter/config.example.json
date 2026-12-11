@@ -1,0 +1,11 @@
+{
+  "port": 8095,
+  "database": "/var/lib/visitor-counter/visitors.db",
+  "timezone": "Pacific/Auckland",
+  "shops": { "akl": "Auckland" },
+  "token": "REPLACE-WITH-A-LONG-RANDOM-STRING",
+  "match_window_seconds": 30,
+  "keep_raw_events_days": 30,
+  "allowed_origins": ["https://jasontwd.github.io"],
+  "path_prefix": "/visitors"
+}

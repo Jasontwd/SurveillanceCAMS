@@ -49,3 +49,10 @@ A tile with no link shows the striped "Camera not yet installed" placeholder.
 - **One viewer at a time.** A share link only streams to one browser at once. If the link is open anywhere else (a phone, another PC, another tab), the tile shows *"Livestream Share Link is in Use"*. Close the other viewer, then press *Reload*.
 - **Anyone with the link can watch.** Treat the links like passwords: never commit them, and revoke and re-share a link in Protect if it leaks.
 - **Links expire if you set an expiry** when sharing. Create a new link and update `config.js` when that happens.
+
+## Customer visit counts
+
+If a shop box runs the [visitor counter](../visitor-counter/README.md), paste its address
+(`https://<box>.<tailnet>.ts.net/visitors`) into **Setup > Visitor counter addresses**. A strip at the
+bottom of the wall then shows today's customer visits per shop, staff excluded. Click it for the last
+two weeks and today's visits by hour. The address is included in setup links.
