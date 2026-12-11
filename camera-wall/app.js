@@ -158,13 +158,24 @@
     return "other";
   }
 
+  // Only UniFi share pages need the zoom/crop; a relay player (go2rtc
+  // stream.html) is already just the video.
+  function zoomsFor(url) {
+    if (!settings.zoomToVideo) return false;
+    try {
+      return /(^|\.)ui\.com$/.test(new URL(url).hostname);
+    } catch (e) {
+      return false;
+    }
+  }
+
   function makeFrame(url) {
     var f = document.createElement("iframe");
     f.src = url;
     f.allow = "autoplay; fullscreen; picture-in-picture";
     f.allowFullscreen = true;
     f.referrerPolicy = "no-referrer";
-    if (settings.zoomToVideo) {
+    if (zoomsFor(url)) {
       f.className = "zoomed";
       f.style.width = UNIFI_PAGE.w + "px";
       f.style.height = UNIFI_PAGE.h + "px";
@@ -228,7 +239,7 @@
         actions.appendChild(button("Pop out", "Open this feed in its own window", function () { popOut(cam); }));
         body.appendChild(makeFrame(cam.url));
         if (resizeObserver) resizeObserver.observe(body);
-        if (settings.zoomToVideo) {
+        if (zoomsFor(cam.url)) {
           // The UniFi controls are cropped away when zoomed, so a clear layer
           // on top lets the wall see mouse movement and double-clicks.
           var shield = el("div", "tile-shield");
@@ -315,7 +326,7 @@
       var name = el("label", null, "Camera");
       name.appendChild(input("name" + i, cam.name, "Retail space"));
       var url = el("label", "wide", "Share link (leave blank if not installed yet)");
-      url.appendChild(input("url" + i, cam.url, "https://monitor.ui.com/...", "url"));
+      url.appendChild(input("url" + i, cam.url, "https://... (UniFi share link or relay link)", "url"));
       row.appendChild(store);
       row.appendChild(name);
       row.appendChild(url);
