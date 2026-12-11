@@ -129,3 +129,54 @@ button:hover { border-color: var(--muted); }
   .grid { grid-template-columns: 1fr; grid-template-rows: repeat(4, minmax(220px, 1fr)); }
   body { height: auto; }
 }
+
+/* ---------- setup dialog ---------- */
+
+dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px;
+}
+dialog::backdrop { background: rgba(0, 0, 0, .7); }
+dialog h2 { margin: 0 0 6px; font-size: 18px; }
+
+.setup-note { color: var(--muted); margin: 0 0 14px; }
+.setup-note span { display: block; margin-top: 4px; }
+
+.setup-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px 12px;
+  margin: 0 0 10px;
+}
+.setup-row legend { color: var(--muted); padding: 0 4px; font-size: 12px; }
+.setup-row label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.setup-row label.wide { grid-column: 1 / -1; }
+
+dialog input {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+}
+dialog input:focus { outline: 2px solid var(--akl); outline-offset: -1px; }
+label.inline { display: block; margin: 6px 0; color: var(--muted); }
+label.inline input { width: 70px; margin: 0 6px; }
+
+.setup-error { color: #f87171; min-height: 1.4em; margin: 6px 0; }
+.setup-actions { display: flex; gap: 8px; align-items: center; }
+.setup-actions .spacer { flex: 1; }
+button.primary { background: var(--akl); border-color: var(--akl); color: #fff; }
+button.danger { color: #f87171; }
+
+@media (max-width: 560px) { .setup-row { grid-template-columns: 1fr; } }

@@ -11,34 +11,39 @@ It is a plain static web page with no build step and nothing to install.
 
 ## Open it
 
-Double-click `index.html`, or open it in Chrome / Edge. For a dedicated monitor, press **F** (or the *Full screen* button).
+**Website:** https://jasontwd.github.io/SurveillanceCAMS/ (served by GitHub Pages from this repo).
+
+The first time a screen opens the site, a **Setup** form asks for the share links. They are saved in that browser only (localStorage), so each PC or TV sets them up once. Use the **Setup** button to change them later, or *Clear saved links* to remove them from that browser.
+
+You can also open `index.html` straight from a folder. For a dedicated monitor, press **F** (or the *Full screen* button).
 
 To run it as a kiosk on a shop PC that boots straight into the wall:
 
 ```
-chrome --kiosk --autoplay-policy=no-user-gesture-required "file:///C:/path/to/camera-wall/index.html"
+chrome --kiosk --autoplay-policy=no-user-gesture-required "https://jasontwd.github.io/SurveillanceCAMS/"
 ```
 
 ## Controls
 
-- **Reload / Reload all** (or **R**): restart a feed that has frozen. Every feed also reloads automatically every 60 minutes (change `autoReloadMinutes` in `config.js`, or set it to `0`).
+- **Reload / Reload all** (or **R**): restart a feed that has frozen. Every feed also reloads automatically every 60 minutes (change it in Setup, or set it to `0`).
 - **Expand**: fill the window with one feed. **Esc** returns to the grid.
 - **Pop out / Pop out all**: open feeds in their own browser windows, as a fallback if a feed ever refuses to show inside the grid.
 
-## Setting up `config.js`
+## Where the links are kept
 
-The share links are **not** stored in this repository, because it is public and anyone with a link can watch that camera. Copy `config.example.js` to `config.js` (it is gitignored) and paste the real links in. Without `config.js` every tile says "No camera config".
+The share links are **not** stored in this repository or on the website, because both are public and anyone with a link can watch that camera. Each browser keeps its own copy from the Setup form.
+
+Optional: when running from a local folder, you can instead copy `config.example.js` to `config.js` (gitignored) and fill it in. A link saved with Setup takes priority over `config.js`.
 
 ## Adding the Christchurch cameras
 
 1. In UniFi Protect, open the camera, choose **Share Livestream**, and copy the `https://monitor.ui.com/...` link.
-2. Paste it into the matching entry's `url` in `config.js` (and rename `Camera 1` / `Camera 2` if you like).
-3. Reload the page.
+2. On each screen, click **Setup**, paste it into the matching Christchurch tile (and rename `Camera 1` / `Camera 2` if you like), then **Save**.
 
-An entry with an empty `url` shows the striped "Camera not yet installed" placeholder.
+A tile with no link shows the striped "Camera not yet installed" placeholder.
 
 ## Things to know about UniFi share links
 
 - **One viewer at a time.** A share link only streams to one browser at once. If the link is open anywhere else (a phone, another PC, another tab), the tile shows *"Livestream Share Link is in Use"*. Close the other viewer, then press *Reload*.
-- **Anyone with the link can watch.** Treat the links in `config.js` like passwords: never commit them, and revoke and re-share a link in Protect if it leaks.
+- **Anyone with the link can watch.** Treat the links like passwords: never commit them, and revoke and re-share a link in Protect if it leaks.
 - **Links expire if you set an expiry** when sharing. Create a new link and update `config.js` when that happens.

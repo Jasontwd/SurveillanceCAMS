@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
   <title>Formtech Cameras</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -11,15 +13,39 @@
     <h1 id="title">Formtech Cameras</h1>
     <div class="bar-actions">
       <span id="clock" class="clock"></span>
-      <button id="reload-all" type="button" title="Reload all feeds">Reload all</button>
+      <button id="reload-all" type="button" title="Reload all feeds (R)">Reload all</button>
       <button id="popout-all" type="button" title="Open each feed in its own window">Pop out all</button>
       <button id="fullscreen" type="button" title="Full screen (F)">Full screen</button>
+      <button id="open-setup" type="button" title="Add or change the feed links on this screen">Setup</button>
     </div>
   </header>
 
   <main id="grid" class="grid" aria-label="Camera feeds"></main>
 
-  <script src="config.js"></script>
+  <dialog id="setup" aria-labelledby="setup-title">
+    <form id="setup-form" method="dialog">
+      <h2 id="setup-title">Camera setup</h2>
+      <p class="setup-note">
+        Paste each camera's UniFi Protect <em>Share Livestream</em> link.
+        Links are saved in this browser only and never leave it, so set up each screen once.
+        <span id="setup-source"></span>
+      </p>
+      <div id="setup-rows"></div>
+      <label class="inline">Reload all feeds every
+        <input name="autoReload" type="number" min="0" step="1"> minutes (0 = off)
+      </label>
+      <p id="setup-error" class="setup-error" role="alert"></p>
+      <div class="setup-actions">
+        <button id="setup-clear" type="button" class="danger">Clear saved links</button>
+        <span class="spacer"></span>
+        <button id="setup-cancel" type="button">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Optional local override, gitignored. Missing on the website, which is fine. -->
+  <script src="config.js" onerror="this.remove()"></script>
   <script src="app.js"></script>
 </body>
 </html>
