@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <title>Formtech Cameras</title>
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <header class="bar">
@@ -35,6 +35,15 @@
         <input name="autoReload" type="number" min="0" step="1"> minutes (0 = off)
       </label>
       <label class="inline"><input name="zoomToVideo" type="checkbox"> Zoom each tile onto the video (hides the UniFi page around it)</label>
+      <div class="share">
+        <strong>Set up another screen</strong>
+        <p>Copy a setup link and open it on the other computer. It saves these cameras there in one click.
+          Send it privately (text or email to the person): anyone with the link can watch the cameras.
+          It uses the links as last saved here.</p>
+        <button id="setup-copy" type="button">Copy setup link</button>
+        <input id="setup-link" type="text" readonly hidden>
+        <p id="setup-copied" class="setup-copied" role="status"></p>
+      </div>
       <p id="setup-error" class="setup-error" role="alert"></p>
       <div class="setup-actions">
         <button id="setup-clear" type="button" class="danger">Clear saved links</button>
@@ -47,6 +56,6 @@
 
   <!-- Optional local override, gitignored. Missing on the website, which is fine. -->
   <script src="config.js" onerror="this.remove()"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

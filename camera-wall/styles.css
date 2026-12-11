@@ -213,3 +213,21 @@ button.primary { background: var(--akl); border-color: var(--akl); color: #fff; 
 button.danger { color: #f87171; }
 
 @media (max-width: 560px) { .setup-row { grid-template-columns: 1fr; } }
+
+.share { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.share p { color: var(--muted); margin: 4px 0 8px; }
+.share input { width: 100%; margin-top: 8px; font-size: 12px; }
+.setup-copied { color: #86efac; margin: 6px 0 0; min-height: 1.2em; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 30;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 16px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .5);
+}

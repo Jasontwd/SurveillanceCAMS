@@ -26,6 +26,7 @@
   var UNIFI_VIDEO = { x: 585, y: 202, w: 748, h: 421 };
 
   var fileConfig = window.CAMERA_WALL_CONFIG || null;
+  var imported = importFromLink();
   var settings = loadSettings();
 
   var grid = document.getElementById("grid");
@@ -77,6 +78,47 @@
       zoomToVideo: s.zoomToVideo,
       cameras: s.cameras,
     }));
+  }
+
+  // ---------- setup links ----------
+  // A setup link carries the settings after "#setup=" in the address. The part
+  // after # is never sent to GitHub or any server; the page reads it, saves it
+  // in this browser, then removes it from the address bar.
+
+  function encodeSetup(s) {
+    var json = JSON.stringify({
+      autoReloadMinutes: s.autoReloadMinutes,
+      zoomToVideo: s.zoomToVideo,
+      cameras: s.cameras,
+    });
+    return btoa(unescape(encodeURIComponent(json)))
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function decodeSetup(str) {
+    var b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) b64 += "=";
+    return JSON.parse(decodeURIComponent(escape(atob(b64))));
+  }
+
+  function setupLink(s) {
+    return location.origin + location.pathname + "#setup=" + encodeSetup(s);
+  }
+
+  function importFromLink() {
+    var m = /^#setup=([A-Za-z0-9_-]+)$/.exec(location.hash);
+    if (!m) return false;
+    var ok = false;
+    try {
+      var data = decodeSetup(m[1]);
+      if (data && Array.isArray(data.cameras)) {
+        data.title = "Formtech Cameras";
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        ok = true;
+      }
+    } catch (e) { /* bad link: fall through */ }
+    history.replaceState(null, "", location.pathname + location.search);
+    return ok ? "ok" : "bad";
   }
 
   function clearSettings() {
@@ -263,6 +305,8 @@
   function openSetup() {
     errorEl.textContent = "";
     rowsEl.innerHTML = "";
+    document.getElementById("setup-link").hidden = true;
+    document.getElementById("setup-copied").textContent = "";
     settings.cameras.forEach(function (cam, i) {
       var row = el("fieldset", "setup-row");
       row.appendChild(el("legend", null, "Tile " + (i + 1) + (i < 2 ? " (top)" : " (bottom)")));
@@ -326,6 +370,22 @@
   });
 
   document.getElementById("setup-cancel").onclick = closeSetup;
+  document.getElementById("setup-copy").onclick = function () {
+    var link = setupLink(settings);
+    var out = document.getElementById("setup-link");
+    out.value = link;
+    out.hidden = false;
+    out.select();
+    var note = document.getElementById("setup-copied");
+    function done(msg) { note.textContent = msg; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(
+        function () { done("Copied. Send it privately: anyone with this link can watch the cameras."); },
+        function () { done("Select the link above and copy it."); });
+    } else {
+      done("Select the link above and copy it.");
+    }
+  };
   document.getElementById("setup-clear").onclick = function () {
     if (!window.confirm("Remove the saved feed links from this browser?")) return;
     clearSettings();
@@ -377,8 +437,16 @@
     document.addEventListener(ev, showUi, { passive: true });
   });
 
+  function toast(msg) {
+    var t = el("div", "toast", msg);
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 6000);
+  }
+
   render();
   showUi();
+  if (imported === "ok") toast("Camera setup saved on this screen.");
+  if (imported === "bad") toast("That setup link didn't work. Ask for a new one, or use Setup.");
   tick();
   setInterval(tick, 1000);
   if (settings.source === "none") openSetup();

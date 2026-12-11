@@ -15,6 +15,8 @@ It is a plain static web page with no build step and nothing to install.
 
 The first time a screen opens the site, a **Setup** form asks for the share links. They are saved in that browser only (localStorage), so each PC or TV sets them up once. Use the **Setup** button to change them later, or *Clear saved links* to remove them from that browser.
 
+To set up another computer in one click, open **Setup > Copy setup link** and send that link privately to whoever uses the other screen. Opening it saves the cameras in their browser. The settings ride after the `#` in the link, which browsers never send to the web server, and the page removes them from the address bar once saved. Anyone with a setup link can watch the cameras, so treat it like a password.
+
 You can also open `index.html` straight from a folder. For a dedicated monitor, press **F** (or the *Full screen* button).
 
 To run it as a kiosk on a shop PC that boots straight into the wall:
