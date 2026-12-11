@@ -378,12 +378,11 @@
     out.select();
     var note = document.getElementById("setup-copied");
     function done(msg) { note.textContent = msg; }
+    done("Send it privately: anyone with this link can watch the cameras.");
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(link).then(
         function () { done("Copied. Send it privately: anyone with this link can watch the cameras."); },
-        function () { done("Select the link above and copy it."); });
-    } else {
-      done("Select the link above and copy it.");
+        function () { done("Copy the link above. Send it privately: anyone with it can watch the cameras."); });
     }
   };
   document.getElementById("setup-clear").onclick = function () {
