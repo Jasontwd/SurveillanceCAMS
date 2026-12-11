@@ -141,6 +141,10 @@
     var dx = (tw - v.w * scale) / 2 - v.x * scale;
     var dy = (th - v.h * scale) / 2 - v.y * scale;
     f.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + scale + ")";
+    // Hide the white card around the video (2px in, to skip its rounded corners).
+    var c = 2;
+    f.style.clipPath = "inset(" + (v.y + c) + "px " + (UNIFI_PAGE.w - v.x - v.w + c) + "px " +
+      (UNIFI_PAGE.h - v.y - v.h + c) + "px " + (v.x + c) + "px)";
   }
 
   var resizeObserver = window.ResizeObserver
@@ -202,8 +206,8 @@
         body.appendChild(ph);
       }
 
-      head.appendChild(actions);
       tile.appendChild(head);
+      tile.appendChild(actions);
       tile.appendChild(body);
       grid.appendChild(tile);
       tiles.push({ cam: cam, body: body, live: live });

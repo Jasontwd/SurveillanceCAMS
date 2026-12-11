@@ -87,7 +87,7 @@ button:hover { border-color: var(--muted); }
 
 .tile-head {
   position: absolute;
-  top: 6px;
+  bottom: 6px;
   left: 6px;
   right: 6px;
   z-index: 2;
@@ -100,7 +100,13 @@ button:hover { border-color: var(--muted); }
 .cam-name {
   text-shadow: 0 1px 3px #000, 0 0 2px #000;
 }
-.tile-actions { margin-left: auto; transition: opacity .2s ease; }
+.tile-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  transition: opacity .2s ease;
+}
 body:not(.show-ui) .tile-actions { opacity: 0; pointer-events: none; }
 .tile-actions button { background: rgba(23, 26, 31, .85); }
 
