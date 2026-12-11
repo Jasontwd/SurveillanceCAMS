@@ -16,6 +16,15 @@
     { store: "Christchurch", name: "Camera 2", url: "" },
   ];
 
+  // The UniFi share page shows the video inside a white card with a header and
+  // details around it. To make the video fill a tile, the page is drawn at a
+  // fixed size (UNIFI_PAGE) where the video sits at a known spot (UNIFI_VIDEO),
+  // then scaled and shifted so only that spot is visible.
+  var UNIFI_PAGE = { w: 1918, h: 855 };
+  // Measured Dec 2026: the card is capped at 820px wide, so the video is
+  // 748x421 at this spot whenever the page is at least this big.
+  var UNIFI_VIDEO = { x: 585, y: 202, w: 748, h: 421 };
+
   var fileConfig = window.CAMERA_WALL_CONFIG || null;
   var settings = loadSettings();
 
@@ -56,6 +65,7 @@
       source: saved ? "browser" : fileConfig ? "file" : "none",
       title: base.title || "Formtech Cameras",
       autoReloadMinutes: base.autoReloadMinutes != null ? Number(base.autoReloadMinutes) : 60,
+      zoomToVideo: base.zoomToVideo !== false,
       cameras: cams,
     };
   }
@@ -64,6 +74,7 @@
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
       title: s.title,
       autoReloadMinutes: s.autoReloadMinutes,
+      zoomToVideo: s.zoomToVideo,
       cameras: s.cameras,
     }));
   }
@@ -111,8 +122,33 @@
     f.allow = "autoplay; fullscreen; picture-in-picture";
     f.allowFullscreen = true;
     f.referrerPolicy = "no-referrer";
+    if (settings.zoomToVideo) {
+      f.className = "zoomed";
+      f.style.width = UNIFI_PAGE.w + "px";
+      f.style.height = UNIFI_PAGE.h + "px";
+    }
     return f;
   }
+
+  // Scale the fixed-size UniFi page so its video fits the tile, centred.
+  function fitFrame(body) {
+    var f = body.querySelector("iframe.zoomed");
+    if (!f) return;
+    var tw = body.clientWidth, th = body.clientHeight;
+    if (!tw || !th) return;
+    var v = UNIFI_VIDEO;
+    var scale = Math.min(tw / v.w, th / v.h);
+    var dx = (tw - v.w * scale) / 2 - v.x * scale;
+    var dy = (th - v.h * scale) / 2 - v.y * scale;
+    f.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + scale + ")";
+  }
+
+  var resizeObserver = window.ResizeObserver
+    ? new ResizeObserver(function (entries) { entries.forEach(function (e) { fitFrame(e.target); }); })
+    : null;
+  window.addEventListener("resize", function () {
+    tiles.forEach(function (t) { fitFrame(t.body); });
+  });
 
   function popOut(cam) {
     window.open(cam.url, "_blank", "noopener,width=960,height=560");
@@ -145,6 +181,15 @@
         actions.appendChild(expandBtn);
         actions.appendChild(button("Pop out", "Open this feed in its own window", function () { popOut(cam); }));
         body.appendChild(makeFrame(cam.url));
+        if (resizeObserver) resizeObserver.observe(body);
+        if (settings.zoomToVideo) {
+          // The UniFi controls are cropped away when zoomed, so a clear layer
+          // on top lets the wall see mouse movement and double-clicks.
+          var shield = el("div", "tile-shield");
+          shield.title = "Double-click to expand";
+          shield.ondblclick = function () { toggleExpand(tile, expandBtn); };
+          tile.appendChild(shield);
+        }
       } else {
         var ph = el("div", "placeholder");
         if (settings.source === "none") {
@@ -163,6 +208,7 @@
       grid.appendChild(tile);
       tiles.push({ cam: cam, body: body, live: live });
     });
+    tiles.forEach(function (t) { fitFrame(t.body); });
 
     if (reloadTimer) clearInterval(reloadTimer);
     reloadTimer = null;
@@ -175,6 +221,7 @@
     if (!t || !t.live) return;
     t.body.innerHTML = "";
     t.body.appendChild(makeFrame(t.cam.url));
+    fitFrame(t.body);
   }
 
   function reloadAll() {
@@ -227,6 +274,7 @@
       rowsEl.appendChild(row);
     });
     form.elements.autoReload.value = settings.autoReloadMinutes;
+    form.elements.zoomToVideo.checked = settings.zoomToVideo;
     document.getElementById("setup-source").textContent =
       settings.source === "browser" ? "These links are saved in this browser only."
       : settings.source === "file" ? "Loaded from config.js. Saving here stores a copy in this browser."
@@ -258,7 +306,12 @@
     }
     var mins = Math.max(0, Number(form.elements.autoReload.value) || 0);
     try {
-      saveSettings({ title: settings.title, autoReloadMinutes: mins, cameras: cams });
+      saveSettings({
+        title: settings.title,
+        autoReloadMinutes: mins,
+        zoomToVideo: form.elements.zoomToVideo.checked,
+        cameras: cams,
+      });
     } catch (err) {
       errorEl.textContent = "This browser would not save the settings (private mode?).";
       return;
@@ -307,7 +360,21 @@
     });
   }
 
+  // Show the controls while the mouse moves, hide them after 3 seconds.
+  var uiTimer = null;
+  function showUi() {
+    document.body.classList.add("show-ui");
+    if (uiTimer) clearTimeout(uiTimer);
+    uiTimer = setTimeout(function () {
+      if (!dialog.open) document.body.classList.remove("show-ui");
+    }, 3000);
+  }
+  ["mousemove", "mousedown", "keydown", "touchstart"].forEach(function (ev) {
+    document.addEventListener(ev, showUi, { passive: true });
+  });
+
   render();
+  showUi();
   tick();
   setInterval(tick, 1000);
   if (settings.source === "none") openSetup();

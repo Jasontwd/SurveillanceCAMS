@@ -24,13 +24,24 @@ body {
 }
 
 .bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 6px 12px;
+  background: rgba(13, 15, 18, .92);
   border-bottom: 1px solid var(--line);
+  transition: opacity .25s ease, transform .25s ease;
 }
+
+/* Controls hide after a few seconds without mouse movement. */
+body:not(.show-ui) .bar { opacity: 0; transform: translateY(-100%); pointer-events: none; }
+body:not(.show-ui) { cursor: none; }
 
 .bar h1 { font-size: 16px; font-weight: 600; margin: 0; }
 .bar-actions { display: flex; align-items: center; gap: 8px; }
@@ -52,9 +63,10 @@ button:hover { border-color: var(--muted); }
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
+  gap: 2px;
+  padding: 0;
   min-height: 0;
+  background: var(--line);
 }
 
 .tile {
@@ -62,8 +74,6 @@ button:hover { border-color: var(--muted); }
   display: flex;
   flex-direction: column;
   background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 6px;
   overflow: hidden;
   min-height: 0;
 }
@@ -76,12 +86,23 @@ button:hover { border-color: var(--muted); }
 }
 
 .tile-head {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--line);
+  pointer-events: none;
 }
+.tile-head > * { pointer-events: auto; }
+.cam-name {
+  text-shadow: 0 1px 3px #000, 0 0 2px #000;
+}
+.tile-actions { margin-left: auto; transition: opacity .2s ease; }
+body:not(.show-ui) .tile-actions { opacity: 0; pointer-events: none; }
+.tile-actions button { background: rgba(23, 26, 31, .85); }
 
 .store {
   font-size: 11px;
@@ -96,9 +117,14 @@ button:hover { border-color: var(--muted); }
 .store.christchurch { background: var(--chc); color: #111; }
 .store.other { background: var(--muted); }
 
-.cam-name { font-weight: 600; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cam-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .tile-actions { display: flex; gap: 4px; }
+
+/* Zoomed: the UniFi page is drawn at a fixed size and scaled so only its video shows. */
+.tile-shield { position: absolute; inset: 0; z-index: 1; }
+
+.tile-body iframe.zoomed { right: auto; bottom: auto; transform-origin: 0 0; }
 .tile-actions button { padding: 2px 8px; font-size: 12px; }
 
 .tile-body { flex: 1; position: relative; min-height: 0; background: #000; }
@@ -171,7 +197,8 @@ dialog input {
 }
 dialog input:focus { outline: 2px solid var(--akl); outline-offset: -1px; }
 label.inline { display: block; margin: 6px 0; color: var(--muted); }
-label.inline input { width: 70px; margin: 0 6px; }
+label.inline input[type="number"] { width: 70px; margin: 0 6px; }
+label.inline input[type="checkbox"] { margin: 0 6px 0 0; vertical-align: middle; }
 
 .setup-error { color: #f87171; min-height: 1.4em; margin: 6px 0; }
 .setup-actions { display: flex; gap: 8px; align-items: center; }
