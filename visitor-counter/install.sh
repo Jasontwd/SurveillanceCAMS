@@ -24,7 +24,7 @@ if [ ! -f /etc/visitor-counter/config.json ]; then
   "shops": { "$SHOP_ID": "$SHOP_NAME" },
   "token": "$TOKEN",
   "match_window_seconds": 30,
-  "crossings_per_visit": 2,
+  "crossings_per_visit": 1,
   "keep_raw_events_days": 30,
   "allowed_origins": ["https://jasontwd.github.io"],
   "path_prefix": "/visitors"

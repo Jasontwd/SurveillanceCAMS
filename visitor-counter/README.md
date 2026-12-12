@@ -21,7 +21,7 @@ door sign): https://claude.ai/artifact/TYvkL46X5BVFamJJYrojfH. Door counting on 
 
 | Shop | Door camera | Line counting | Staff face recognition |
 | --- | --- | --- | --- |
-| Auckland | Front DESK CAM, G5 Turret Ultra | Built in | Needs a UniFi AI Port, or a G6/AI-series camera |
+| Auckland | FRONT DOOR G6, G6 Turret (installed Dec 2026) | Built in, one-way | Built in |
 | Christchurch | Not bought yet | Buy a G6/AI-series camera: both are built in | |
 
 The Auckland Front DESK CAM sees the door from a high corner at the far edge of its view. That's fine
@@ -50,9 +50,10 @@ to it. To add it by hand: `sudo tailscale serve --bg --set-path /visitors http:/
 ## Set up UniFi Protect
 
 1. **Door line.** Open the door camera > Settings > Spatial Intelligence > Create New > **Line Crossing**.
-   Drag the line across the floor just inside the door and tick **Person** only. (Auckland's "Front door
-   entry" line was set up this way on 12 Dec 2026.) Protect 7 has no direction setting for the line, so it
-   fires for people walking in *and* out; `crossings_per_visit: 2` in the config halves the count.
+   Drag the line across the floor just inside the door, tick **Person** only, and set **Direction** so only
+   walking in counts (A→B with A on the door side). Auckland's G6 "Front door entry" line was set up this
+   way on 12 Dec 2026, with Count Detections on and a daily reset. Older G5 lines have no direction
+   setting and fire both ways; for those set `crossings_per_visit` to 2.
 2. **Webhook for entries.** Alarm Manager > Create Automation. Trigger: Cameras > **Line Crossing** (leave
    *Count* unticked), applied to the "Front door entry" line. Action: **Webhook > Custom Webhook**, POST,
    URL = the *Door entries* URL from the install script. Save, then
@@ -74,7 +75,7 @@ line crossing or face event on the door camera, and the action is a POST webhook
 | `shops` | `{"akl": "Auckland"}` | Shop ids used in webhook URLs, and their names on the dashboard |
 | `token` | random | Required on every webhook (`?token=` or `Authorization: Bearer`) |
 | `match_window_seconds` | `30` | How close a staff face must be to an entry to cancel it |
-| `crossings_per_visit` | `2` from the installer | 2 when the line fires both in and out (Protect 7), 1 for a one-way line |
+| `crossings_per_visit` | `1` | 1 for a one-way line (G6), 2 when the line fires both in and out |
 | `keep_raw_events_days` | `30` | Raw events older than this are reduced to daily totals and deleted |
 | `allowed_origins` | GitHub Pages site | Web pages allowed to read the counts |
 | `timezone` | `Pacific/Auckland` | Where a day starts and ends |
