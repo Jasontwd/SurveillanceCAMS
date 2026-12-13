@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <title>Formtech Cameras</title>
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <header class="bar">
@@ -22,6 +22,18 @@
 
   <main id="grid" class="grid" aria-label="Camera feeds"></main>
 
+  <button id="visitors-strip" class="visitors-strip" type="button" hidden
+    title="Customer visits today, staff excluded. Click for the last two weeks."></button>
+
+  <dialog id="visitors" aria-labelledby="visitors-title">
+    <h2 id="visitors-title">Customer visits</h2>
+    <p class="setup-note">People coming in the front door, with recognised staff left out. Counts are approximate.</p>
+    <div id="visitors-body"></div>
+    <p id="visitors-status" class="setup-note"></p>
+    <div class="setup-actions"><span class="spacer"></span>
+      <button id="visitors-close" type="button">Close</button></div>
+  </dialog>
+
   <dialog id="setup" aria-labelledby="setup-title">
     <form id="setup-form" method="dialog">
       <h2 id="setup-title">Camera setup</h2>
@@ -35,6 +47,9 @@
         <input name="autoReload" type="number" min="0" step="1"> minutes (0 = off)
       </label>
       <label class="inline"><input name="zoomToVideo" type="checkbox"> Zoom each tile onto the video (hides the UniFi page around it)</label>
+      <label class="stacked">Visitor counter addresses (one per shop box, optional)
+        <textarea name="counters" rows="2" spellcheck="false" placeholder="https://ftaklnas.tail155420.ts.net/visitors"></textarea>
+      </label>
       <div class="share">
         <strong>Set up another screen</strong>
         <p>Copy a setup link and open it on the other computer. It saves these cameras there in one click.
@@ -56,6 +71,7 @@
 
   <!-- Optional local override, gitignored. Missing on the website, which is fine. -->
   <script src="config.js" onerror="this.remove()"></script>
-  <script src="app.js?v=6"></script>
+  <script src="visitors.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

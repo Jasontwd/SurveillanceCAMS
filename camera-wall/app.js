@@ -68,7 +68,17 @@
       autoReloadMinutes: base.autoReloadMinutes != null ? Number(base.autoReloadMinutes) : 60,
       zoomToVideo: base.zoomToVideo !== false,
       cameras: cams,
+      counters: cleanCounters(base.counters),
     };
+  }
+
+  // Visitor counter addresses: one per shop box, e.g.
+  // https://ftaklnas.tail155420.ts.net/visitors
+  function cleanCounters(list) {
+    if (typeof list === "string") list = list.split(/[\s,]+/);
+    if (!Array.isArray(list)) return [];
+    return list.map(function (u) { return String(u).trim().replace(/\/+$/, ""); })
+      .filter(function (u) { return isValidUrl(u); });
   }
 
   function saveSettings(s) {
@@ -77,6 +87,7 @@
       autoReloadMinutes: s.autoReloadMinutes,
       zoomToVideo: s.zoomToVideo,
       cameras: s.cameras,
+      counters: s.counters,
     }));
   }
 
@@ -90,6 +101,7 @@
       autoReloadMinutes: s.autoReloadMinutes,
       zoomToVideo: s.zoomToVideo,
       cameras: s.cameras,
+      counters: s.counters,
     });
     return btoa(unescape(encodeURIComponent(json)))
       .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -260,6 +272,8 @@
     reloadTimer = null;
     var mins = settings.autoReloadMinutes || 0;
     if (mins > 0) reloadTimer = setInterval(reloadAll, mins * 60 * 1000);
+
+    if (window.FormtechVisitors) window.FormtechVisitors.configure(settings.counters);
   }
 
   function reload(i) {
@@ -323,6 +337,7 @@
     });
     form.elements.autoReload.value = settings.autoReloadMinutes;
     form.elements.zoomToVideo.checked = settings.zoomToVideo;
+    form.elements.counters.value = settings.counters.join("\n");
     document.getElementById("setup-source").textContent =
       settings.source === "browser" ? "These links are saved in this browser only."
       : settings.source === "file" ? "Loaded from config.js. Saving here stores a copy in this browser."
@@ -353,12 +368,20 @@
       });
     }
     var mins = Math.max(0, Number(form.elements.autoReload.value) || 0);
+    var counterText = form.elements.counters.value.trim();
+    var counters = cleanCounters(counterText);
+    if (counterText && counters.length !== counterText.split(/[\s,]+/).length) {
+      errorEl.textContent = "Each visitor counter address must start with https://";
+      form.elements.counters.focus();
+      return;
+    }
     try {
       saveSettings({
         title: settings.title,
         autoReloadMinutes: mins,
         zoomToVideo: form.elements.zoomToVideo.checked,
         cameras: cams,
+        counters: counters,
       });
     } catch (err) {
       errorEl.textContent = "This browser would not save the settings (private mode?).";
