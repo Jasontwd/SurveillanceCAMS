@@ -72,8 +72,18 @@
     };
   }
 
+  // With no address set, every screen uses Formtech's counter, so the
+  // visitor strip shows without any setup. The private wall on formtech-hq
+  // reads it from its own address; everywhere else uses the public one.
+  var DEFAULT_COUNTER_HOST = "formtech-hq.taild18e67.ts.net";
+  function countersOrDefault(list) {
+    if (list.length) return list;
+    if (location.hostname === DEFAULT_COUNTER_HOST) return [location.origin + "/visitors"];
+    return ["https://" + DEFAULT_COUNTER_HOST + "/visitors"];
+  }
+
   // Visitor counter addresses: one per shop box, e.g.
-  // https://ftaklnas.tail155420.ts.net/visitors
+  // https://formtech-hq.taild18e67.ts.net/visitors
   function cleanCounters(list) {
     if (typeof list === "string") list = list.split(/[\s,]+/);
     if (!Array.isArray(list)) return [];
@@ -273,7 +283,7 @@
     var mins = settings.autoReloadMinutes || 0;
     if (mins > 0) reloadTimer = setInterval(reloadAll, mins * 60 * 1000);
 
-    if (window.FormtechVisitors) window.FormtechVisitors.configure(settings.counters);
+    if (window.FormtechVisitors) window.FormtechVisitors.configure(countersOrDefault(settings.counters));
   }
 
   function reload(i) {
