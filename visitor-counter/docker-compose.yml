@@ -1,0 +1,11 @@
+# For NAS boxes without systemd (Synology Container Manager, QNAP, Unraid).
+# Put config.json (see config.example.json, with "database": "/data/visitors.db")
+# in ./data next to this file, then: docker compose up -d --build
+services:
+  visitor-counter:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8095:8095"
+    volumes:
+      - ./data:/data

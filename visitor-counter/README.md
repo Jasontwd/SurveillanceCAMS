@@ -47,6 +47,20 @@ Check it: `curl http://127.0.0.1:8095/visitors/api/counts?days=2`
 If `tailscale serve` was already set up for the camera relay, the counter is added at `/visitors` next
 to it. To add it by hand: `sudo tailscale serve --bg --set-path /visitors http://127.0.0.1:8095`.
 
+## Running it away from the shop (Tailscale Funnel)
+
+The counter doesn't have to sit in the shop. Formtech runs it on the HQ NAS in Christchurch
+(`formtech-nas`), and the Auckland console reaches it over the internet through Tailscale Funnel:
+
+```
+sudo tailscale funnel --bg --set-path /visitors http://127.0.0.1:8095
+```
+
+UniFi then posts to `https://formtech-nas.<tailnet>.ts.net/visitors/hook/akl/entry?token=...`. Funnel
+needs HTTPS certificates turned on for the tailnet and the `funnel` node attribute in the tailnet policy.
+The webhook token is what keeps strangers from adding counts, and the counts page becomes readable from
+anywhere (daily totals only, no names or images). On a NAS without systemd, use `docker-compose.yml`.
+
 ## Set up UniFi Protect
 
 1. **Door line.** Open the door camera > Settings > Spatial Intelligence > Create New > **Line Crossing**.
