@@ -52,7 +52,7 @@ A tile with no link shows the striped "Camera not yet installed" placeholder.
 
 ## Customer visit counts
 
-If a shop box runs the [visitor counter](../visitor-counter/README.md), paste its address
-(`https://<box>.<tailnet>.ts.net/visitors`) into **Setup > Visitor counter addresses**. A strip at the
-bottom of the wall then shows today's customer visits per shop, staff excluded. Click it for the last
+Every screen shows a strip in the bottom-right corner with today's customer visits per shop, staff
+excluded, from the [visitor counter](../visitor-counter/README.md) on formtech-hq. Nothing to set up:
+leave **Setup > Visitor counter addresses** blank to use it, or enter other addresses to override it. Click it for the last
 two weeks and today's visits by hour. The address is included in setup links.
