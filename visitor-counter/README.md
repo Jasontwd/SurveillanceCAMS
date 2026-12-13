@@ -60,8 +60,8 @@ to it. To add it by hand: `sudo tailscale serve --bg --set-path /visitors http:/
    use **Test** and check that `curl .../api/counts` shows one entry.
 3. **Known staff faces** (only after the privacy checklist is done). In Protect's Faces page, name the
    enrolled staff and put them in a group such as "Staff". Enrol only people who signed the consent form.
-4. **Webhook for staff.** Create a second alarm. Trigger: **Face Recognition > Known face** (or the Staff
-   group) on the door camera only. Action: **Webhook**, POST, URL = the *Staff faces* URL.
+4. **Webhook for staff.** Create a second automation. Trigger: Cameras > **Person > Known Face**, applied
+   to the door camera only. Action: **Webhook > Custom Webhook**, POST, URL = the *Staff faces* URL.
 5. **Dashboard.** On each screen, open the camera wall's **Setup** and paste the counter address
    (`https://<box>.<tailnet>.ts.net/visitors`) into *Visitor counter addresses*. Add one line per shop box.
 
