@@ -75,6 +75,27 @@
         latest.shops.length ? "1+ counter offline" : "Counter offline"));
     }
     strip.hidden = false;
+    renderBadges();
+  }
+
+  // Today's count on each shop's camera window: a badge in the bottom-right of
+  // the first tile for that store (matched by store name, e.g. "Auckland").
+  function renderBadges() {
+    var old = document.querySelectorAll(".tile-visitors");
+    for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]);
+    latest.shops.forEach(function (shop) {
+      var key = (shop.name || "").trim().toLowerCase();
+      if (!key) return;
+      var tile = document.querySelector('.tile[data-store="' + key.replace(/"/g, "") + '"]');
+      if (!tile) return;
+      var badge = el("button", "tile-visitors " + storeClass(shop.name));
+      badge.type = "button";
+      badge.title = shop.name + " visitors today (staff left out). Click for the last two weeks.";
+      badge.appendChild(el("strong", null, String(today(shop).visitors)));
+      badge.appendChild(el("span", null, "visitors today"));
+      badge.onclick = openDialog;
+      tile.appendChild(badge);
+    });
   }
 
   function fmtDay(iso) {
@@ -152,11 +173,12 @@
     statusEl.textContent = bits.join(" ");
   }
 
-  strip.onclick = function () {
+  function openDialog() {
     renderDialog();
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
-  };
+  }
+  strip.onclick = openDialog;
   document.getElementById("visitors-close").onclick = function () {
     if (typeof dialog.close === "function") dialog.close();
     else dialog.removeAttribute("open");
@@ -165,7 +187,11 @@
   window.FormtechVisitors = {
     configure: function (list) {
       var next = (list || []).slice();
-      if (next.join("|") === counters.join("|")) return;
+      if (next.join("|") === counters.join("|")) {
+        // The wall redraws its tiles on save, so put the badges back.
+        if (latest.shops.length) renderBadges();
+        return;
+      }
       counters = next;
       if (timer) clearInterval(timer);
       timer = null;
