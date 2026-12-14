@@ -232,6 +232,7 @@
       var live = isValidUrl(cam.url);
       var tile = el("section", "tile");
       tile.setAttribute("aria-label", [cam.store, cam.name].filter(Boolean).join(" - "));
+      if (cam.store) tile.setAttribute("data-store", cam.store.trim().toLowerCase());
 
       var head = el("div", "tile-head");
       if (cam.store) head.appendChild(el("span", "store " + storeClass(cam.store), cam.store));
