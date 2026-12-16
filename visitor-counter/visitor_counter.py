@@ -9,7 +9,8 @@ visitors as:
 
     visitors = entries - entries matched to a staff face within WINDOW seconds
 
-It serves the daily totals as JSON for the camera wall dashboard.
+It serves the daily totals as JSON for the camera wall dashboard, and the
+per-hour history for every day for the visitor history page.
 
 Python 3.9+ standard library only. Settings come from a JSON file (see
 config.example.json); pass its path as the first argument.
@@ -28,7 +29,8 @@ from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo
 
 KINDS = ("entry", "staff")
-MAX_BODY = 1_000_000  # webhook bodies can carry a thumbnail; we read and drop it
+MAX_BODY = 1_000_000
+MAX_HISTORY_DAYS = 400  # webhook bodies can carry a thumbnail; we read and drop it
 
 DEFAULTS = {
     "listen": "0.0.0.0",
@@ -85,6 +87,15 @@ class Store:
                 staff INTEGER NOT NULL,
                 PRIMARY KEY (shop, day)
             );
+            -- Per-hour totals for days whose raw events have been pruned.
+            CREATE TABLE IF NOT EXISTS hourly (
+                shop TEXT NOT NULL,
+                day TEXT NOT NULL,
+                hour INTEGER NOT NULL,
+                entries INTEGER NOT NULL,
+                staff INTEGER NOT NULL,
+                PRIMARY KEY (shop, day, hour)
+            );
         """)
         self.db.commit()
 
@@ -106,13 +117,52 @@ class Store:
         return int(start.timestamp() * 1000), int(end.timestamp() * 1000)
 
     def _raw_day(self, shop, day, window_ms):
+        entries, staff_idx = self._raw_events(shop, day, window_ms)
+        return entries, len(staff_idx)
+
+    def _raw_events(self, shop, day, window_ms):
+        """The day's entry times, and the indexes of those matched to staff."""
         lo, hi = self._day_bounds(day)
         rows = self.db.execute(
             "SELECT kind, ts_ms FROM events WHERE shop = ? AND ts_ms >= ? AND ts_ms < ?",
             (shop, lo - window_ms, hi + window_ms)).fetchall()
         entries = sorted(t for k, t in rows if k == "entry" and lo <= t < hi)
         faces = sorted(t for k, t in rows if k == "staff")
-        return entries, match_staff(entries, faces, window_ms)
+        return entries, set(matched_entries(entries, faces, window_ms))
+
+    def _raw_hours(self, shop, day, window_ms):
+        """Entries and staff entries per hour (0-23) for one day, from raw events."""
+        entries, staff_idx = self._raw_events(shop, day, window_ms)
+        ent, stf = [0] * 24, [0] * 24
+        for i, t in enumerate(entries):
+            h = datetime.fromtimestamp(t / 1000, self.tz).hour
+            ent[h] += 1
+            if i in staff_idx:
+                stf[h] += 1
+        return ent, stf
+
+    def day_detail(self, shop, day, window_ms):
+        """(entries, staff, entries_by_hour, staff_by_hour) for one day.
+
+        The hour lists are None for days pruned before hourly totals were kept.
+        """
+        key = day.isoformat()
+        with self.lock:
+            row = self.db.execute(
+                "SELECT entries, staff FROM daily WHERE shop = ? AND day = ?",
+                (shop, key)).fetchone()
+            if row:
+                hrs = self.db.execute(
+                    "SELECT hour, entries, staff FROM hourly WHERE shop = ? AND day = ?",
+                    (shop, key)).fetchall()
+                if not hrs and row[0]:
+                    return row[0], row[1], None, None
+                ent, stf = [0] * 24, [0] * 24
+                for h, e, s in hrs:
+                    ent[h], stf[h] = e, s
+                return row[0], row[1], ent, stf
+            ent, stf = self._raw_hours(shop, day, window_ms)
+            return sum(ent), sum(stf), ent, stf
 
     def day_totals(self, shop, day, window_ms):
         with self.lock:
@@ -150,11 +200,17 @@ class Store:
             day = datetime.fromtimestamp(first / 1000, self.tz).date()
             while day < cutoff:
                 for shop in shops:
-                    entries, staff = self._raw_day(shop, day, window_ms)
-                    if entries:
+                    ent, stf = self._raw_hours(shop, day, window_ms)
+                    if sum(ent):
                         self.db.execute(
                             "INSERT OR REPLACE INTO daily (shop, day, entries, staff) VALUES (?, ?, ?, ?)",
-                            (shop, day.isoformat(), len(entries), staff))
+                            (shop, day.isoformat(), sum(ent), sum(stf)))
+                        for h in range(24):
+                            if ent[h]:
+                                self.db.execute(
+                                    "INSERT OR REPLACE INTO hourly (shop, day, hour, entries, staff)"
+                                    " VALUES (?, ?, ?, ?, ?)",
+                                    (shop, day.isoformat(), h, ent[h], stf[h]))
                 day += timedelta(days=1)
             lo, _ = self._day_bounds(cutoff)
             self.db.execute("DELETE FROM events WHERE ts_ms < ?", (lo - window_ms,))
@@ -307,7 +363,48 @@ def make_handler(cfg, store):
                     "timezone": cfg["timezone"],
                     "shops": out,
                 })
+            if path == "/api/history":
+                return self._history(query)
             self._json(404, {"error": "not found"})
+
+        def _history(self, query):
+            today = datetime.now(cfg["tz"]).date()
+
+            def day_arg(name, default):
+                try:
+                    return date.fromisoformat(query.get(name, [""])[0])
+                except ValueError:
+                    return default
+
+            end = min(day_arg("to", today), today)
+            start = day_arg("from", end - timedelta(days=29))
+            if start > end:
+                start, end = end, start
+            start = max(start, end - timedelta(days=MAX_HISTORY_DAYS - 1))
+
+            def visits(e, s):
+                return max(0, round((e - s) / per_visit))
+
+            out = []
+            for shop_id, name in shops.items():
+                rows = []
+                d = start
+                while d <= end:
+                    e, s, ent, stf = store.day_detail(shop_id, d, window_ms)
+                    rows.append({
+                        "date": d.isoformat(), "entries": e, "staff": s,
+                        "visitors": visits(e, s),
+                        "hours": None if ent is None else
+                        [visits(ent[h], stf[h]) for h in range(24)],
+                    })
+                    d += timedelta(days=1)
+                out.append({"id": shop_id, "name": name, "days": rows})
+            return self._json(200, {
+                "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "timezone": cfg["timezone"],
+                "from": start.isoformat(), "to": end.isoformat(),
+                "shops": out,
+            })
 
         def do_POST(self):
             path, query = self._path()

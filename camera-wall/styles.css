@@ -302,3 +302,5 @@ dialog textarea {
 .tile-visitors span { font-size: 13px; color: var(--muted); }
 .tile-visitors.auckland { border-color: var(--akl); }
 .tile-visitors.christchurch { border-color: var(--chc); }
+
+.history-link { color: var(--akl); align-self: center; }

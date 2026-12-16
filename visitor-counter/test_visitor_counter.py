@@ -118,6 +118,39 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM events").fetchone()[0], 0)
         self.assertEqual(self.store.day_totals("akl", old.date(), 30_000), (2, 1))
 
+    def test_prune_keeps_hours(self):
+        old = (datetime.now(TZ) - timedelta(days=40)).replace(hour=12, minute=10)
+        ts = int(old.timestamp() * 1000)
+        self.store.add("akl", "entry", [(ts, "h1"), (ts + 60_000, "h2"), (ts + 3_600_000, "h3")])
+        self.store.add("akl", "staff", [(ts, "hf1")])
+        self.store.prune(["akl"], 30, 30_000)
+        e, s, ent, stf = self.store.day_detail("akl", old.date(), 30_000)
+        self.assertEqual((e, s), (3, 1))
+        self.assertEqual((ent[12], stf[12], ent[13], stf[13]), (2, 1, 1, 0))
+
+    def test_history(self):
+        now = datetime.now(TZ)
+        ts = int(now.timestamp() * 1000) - 60_000
+        self.hook("entry", ts, "x1")
+        self.hook("entry", ts + 1000, "x2")
+        self.hook("staff", ts, "xf")
+        frm = (now.date() - timedelta(days=6)).isoformat()
+        data, headers = self.get("/visitors/api/history?from=%s&to=2999-01-01" % frm,
+                                 origin="https://jasontwd.github.io")
+        days = data["shops"][0]["days"]
+        self.assertEqual(len(days), 7)
+        self.assertEqual(data["to"], now.date().isoformat())
+        self.assertEqual(days[-1]["visitors"], 1)
+        self.assertEqual(sum(days[-1]["hours"]), 1)
+        self.assertEqual(days[0]["hours"], [0] * 24)
+        self.assertEqual(headers["Access-Control-Allow-Origin"], "https://jasontwd.github.io")
+
+    def test_history_old_daily_has_no_hours(self):
+        self.store.db.execute("INSERT INTO daily VALUES ('akl', '2026-01-05', 7, 2)")
+        data, _ = self.get("/visitors/api/history?from=2026-01-05&to=2026-01-05")
+        row = data["shops"][0]["days"][0]
+        self.assertEqual((row["visitors"], row["hours"]), (5, None))
+
 
 if __name__ == "__main__":
     unittest.main()
