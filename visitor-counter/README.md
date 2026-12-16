@@ -102,6 +102,9 @@ Restart after changes: `sudo systemctl restart visitor-counter`.
   `alarm.triggers`; duplicates (same event id) are ignored.
 - `GET /visitors/api/counts?days=14`: per shop, a row per day (`entries`, `staff`, `visitors`) and
   `today_by_hour`.
+- `GET /visitors/api/history?from=YYYY-MM-DD&to=YYYY-MM-DD`: per shop, a row per day with `hours`
+  (24 visitor counts, midnight first). Up to 400 days; `hours` is `null` for days pruned before
+  hourly totals were kept. Used by the history page (`camera-wall/history.html`).
 - `GET /visitors/health`
 
 Run the tests with `python3 -m unittest` in this folder.
