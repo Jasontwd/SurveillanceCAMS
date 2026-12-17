@@ -154,3 +154,31 @@ class ServerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FaceSpanTests(unittest.TestCase):
+    def test_uuid7_start_is_used(self):
+        # Face first seen 60 s before Protect sent the alarm.
+        end = 1_797_480_000_000
+        start = end - 60_000
+        eid = "%08x-%04x-7000-8000-000000000000" % (start >> 16, start & 0xFFFF)
+        self.assertEqual(vc.face_span(end, eid), (start, end))
+
+    def test_bad_or_far_ids_fall_back(self):
+        self.assertEqual(vc.face_span(5_000_000, "not-a-uuid"), (5_000_000, 5_000_000))
+        self.assertEqual(vc.face_span(5_000_000, None), (5_000_000, 5_000_000))
+
+    def test_entry_inside_span_matches(self):
+        # Entry 50 s into a 70 s sighting: outside a 30 s window of either
+        # end-point alone, but inside the span.
+        faces = [(1_000_000, 1_070_000)]
+        self.assertEqual(vc.matched_entries([1_050_000], faces, 30_000), [0])
+        self.assertEqual(vc.matched_entries([1_050_000], [1_070_000], 10_000), [])
+
+    def test_one_face_excuses_one_entry(self):
+        faces = [(1_000_000, 1_200_000)]
+        self.assertEqual(vc.matched_entries([1_050_000, 1_100_000], faces, 30_000), [0])
+
+    def test_test_event_ignored(self):
+        self.assertTrue(vc.is_test_event("testEventId"))
+        self.assertFalse(vc.is_test_event("01a2812e-5873-73d0-b060-5e225aee22ee"))

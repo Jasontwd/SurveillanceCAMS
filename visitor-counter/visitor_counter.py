@@ -123,12 +123,19 @@ class Store:
     def _raw_events(self, shop, day, window_ms):
         """The day's entry times, and the indexes of those matched to staff."""
         lo, hi = self._day_bounds(day)
-        rows = self.db.execute(
-            "SELECT kind, ts_ms FROM events WHERE shop = ? AND ts_ms >= ? AND ts_ms < ?",
-            (shop, lo - window_ms, hi + window_ms)).fetchall()
-        entries = sorted(t for k, t in rows if k == "entry" and lo <= t < hi)
-        faces = sorted(t for k, t in rows if k == "staff")
+        entries, faces = self._load(shop, lo, hi, window_ms)
         return entries, set(matched_entries(entries, faces, window_ms))
+
+    def _load(self, shop, lo, hi, window_ms):
+        """Entry times in [lo, hi) and staff-face sightings as (start, end) spans."""
+        rows = self.db.execute(
+            "SELECT kind, ts_ms, event_id FROM events WHERE shop = ? AND ts_ms >= ? AND ts_ms < ?",
+            (shop, lo - window_ms - MAX_FACE_SPAN_MS, hi + window_ms)).fetchall()
+        entries = sorted(t for k, t, e in rows
+                         if k == "entry" and lo <= t < hi and not is_test_event(e))
+        faces = sorted(face_span(t, e) for k, t, e in rows
+                       if k == "staff" and not is_test_event(e))
+        return entries, faces
 
     def _raw_hours(self, shop, day, window_ms):
         """Entries and staff entries per hour (0-23) for one day, from raw events."""
@@ -178,11 +185,7 @@ class Store:
         """Visitors per hour (0-23) for one day, from raw events."""
         with self.lock:
             lo, hi = self._day_bounds(day)
-            rows = self.db.execute(
-                "SELECT kind, ts_ms FROM events WHERE shop = ? AND ts_ms >= ? AND ts_ms < ?",
-                (shop, lo - window_ms, hi + window_ms)).fetchall()
-        entries = sorted(t for k, t in rows if k == "entry" and lo <= t < hi)
-        faces = sorted(t for k, t in rows if k == "staff")
+            entries, faces = self._load(shop, lo, hi, window_ms)
         staff_set = set(matched_entries(entries, faces, window_ms))
         hours = [0] * 24
         for i, t in enumerate(entries):
@@ -213,30 +216,66 @@ class Store:
                                     (shop, day.isoformat(), h, ent[h], stf[h]))
                 day += timedelta(days=1)
             lo, _ = self._day_bounds(cutoff)
-            self.db.execute("DELETE FROM events WHERE ts_ms < ?", (lo - window_ms,))
+            self.db.execute("DELETE FROM events WHERE ts_ms < ?",
+                            (lo - window_ms - MAX_FACE_SPAN_MS,))
             self.db.commit()
+
+
+# Protect sends a staff-face alarm when the person leaves view, but the event
+# id (a UUIDv7) carries the time the face was first seen. A staff member who
+# lingers in view, like someone unloading a delivery, can cross the door line
+# long before the alarm arrives, so we match against the whole sighting.
+MAX_FACE_SPAN_MS = 15 * 60 * 1000
+TEST_EVENT_IDS = {"testEventId"}
+
+
+def is_test_event(event_id):
+    """Protect's "Test" button sends this fixed id; it is never a real person."""
+    return event_id in TEST_EVENT_IDS
+
+
+def uuid7_ms(event_id):
+    """Milliseconds encoded at the start of a UUIDv7, or None."""
+    if not event_id:
+        return None
+    h = str(event_id).replace("-", "")
+    if len(h) != 32 or h[12] != "7":
+        return None
+    try:
+        return int(h[:12], 16)
+    except ValueError:
+        return None
+
+
+def face_span(ts_ms, event_id):
+    """(start, end) of a staff-face sighting reported at ts_ms."""
+    start = uuid7_ms(event_id)
+    if start is None or not (ts_ms - MAX_FACE_SPAN_MS <= start <= ts_ms):
+        start = ts_ms
+    return (start, ts_ms)
 
 
 def matched_entries(entries, faces, window_ms):
     """Indexes of entries that pair with a staff face seen within the window.
 
-    Each face sighting can excuse at most one entry, and each entry takes the
-    closest unused sighting, so two staff walking in together need two faces.
+    A face is a sighting time or a (start, end) span; an entry matches when it
+    falls inside the span widened by the window. Each sighting can excuse at
+    most one entry, and each entry takes the closest unused sighting, so two
+    staff walking in together need two faces.
     """
-    used = [False] * len(faces)
+    spans = sorted(f if isinstance(f, tuple) else (f, f) for f in faces)
+    used = [False] * len(spans)
     matched = []
-    j0 = 0
     for i, t in enumerate(entries):
-        while j0 < len(faces) and faces[j0] < t - window_ms:
-            j0 += 1
         best, best_gap = None, None
-        j = j0
-        while j < len(faces) and faces[j] <= t + window_ms:
-            if not used[j]:
-                gap = abs(faces[j] - t)
-                if best_gap is None or gap < best_gap:
-                    best, best_gap = j, gap
-            j += 1
+        for j, (a, b) in enumerate(spans):
+            if a - window_ms > t:
+                break
+            if used[j] or t > b + window_ms:
+                continue
+            gap = 0 if a <= t <= b else min(abs(a - t), abs(b - t))
+            if best_gap is None or gap < best_gap:
+                best, best_gap = j, gap
         if best is not None:
             used[best] = True
             matched.append(i)
